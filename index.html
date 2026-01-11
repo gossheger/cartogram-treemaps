@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Germany District Map & Cartogram</title>
+<style>
+  body {
+    font-family: sans-serif;
+    text-align: center;
+    margin: 0;
+    padding: 0;
+  }
+
+  #info {
+    font-size: 1.5em;
+    margin: 10px 0;
+    min-height: 1.5em;
+  }
+
+  #maps-container {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    width: 90vw; /* 90% of browser width */
+    margin: 0 auto;
+  }
+
+  .map-wrapper {
+    flex: 1 1 0;
+    border: 1px solid #ccc;
+  }
+
+  svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .highlight {
+    stroke: red;
+    stroke-width: 3;
+    fill-opacity: 0.6 !important;
+  }
+</style>
+</head>
+<body>
+
+<div id="info">Hover over a district or party</div>
+
+<div id="maps-container">
+  <div id="originalMapContainer" class="map-wrapper"></div>
+  <div id="cartogramContainer" class="map-wrapper"></div>
+</div>
+
+<script>
+// Helper to fetch and inline SVG
+async function loadSVG(containerId, svgFile) {
+  const response = await fetch(svgFile);
+  const text = await response.text();
+  document.getElementById(containerId).innerHTML = text;
+  return document.getElementById(containerId).querySelector('svg');
+}
+
+async function init() {
+  const originalMap = await loadSVG('originalMapContainer', 'germany_original.svg');
+  const cartogram = await loadSVG('cartogramContainer', 'germany_cartogram.svg');
+  const infoDiv = document.getElementById('info');
+
+  // Highlight a district in both maps
+  function highlightDistrict(districtId) {
+    document.querySelectorAll('.highlight').forEach(el => el.classList.remove('highlight'));
+
+    const orig = originalMap.getElementById(districtId);
+    if (orig) orig.classList.add('highlight');
+
+    const cart = cartogram.getElementById(districtId);
+    if (cart) cart.classList.add('highlight');
+  }
+
+  // Update the info div
+  function setInfo(districtName, partyName = '') {
+    if (partyName) {
+      infoDiv.textContent = `${districtName} - ${partyName}`;
+    } else {
+      infoDiv.textContent = districtName;
+    }
+  }
+
+  // Hover over districts in original map
+  originalMap.querySelectorAll('.district path').forEach(poly => {
+    const districtGroup = poly.closest('.district'); // find parent <g class="district">
+    poly.addEventListener('mouseenter', () => {
+      highlightDistrict(districtGroup.id);
+      setInfo(districtGroup.id);
+    });
+    poly.addEventListener('mouseleave', () => {
+      document.querySelectorAll('.highlight').forEach(el => el.classList.remove('highlight'));
+      infoDiv.textContent = '';
+    });
+  });
+
+  // Hover over parties in cartogram (use data attributes)
+  cartogram.querySelectorAll('.districtParty').forEach(p => {
+    p.addEventListener('mouseenter', () => {
+      const districtName = p.getAttribute('data-district') ?? '';
+      const partyName = p.getAttribute('data-party') ?? '';
+      highlightDistrict(districtName);
+      setInfo(districtName, partyName);
+    });
+    p.addEventListener('mouseleave', () => {
+      document.querySelectorAll('.highlight').forEach(el => el.classList.remove('highlight'));
+      infoDiv.textContent = '';
+    });
+  });
+}
+
+// Initialize
+init();
+</script>
+
+</body>
+</html>
